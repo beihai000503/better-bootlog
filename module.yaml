@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/KernelSU-Modules/tools/main/schemas/module.schema.json
+schemaVersion: 1
+id: better_bootlog
+name: 更好的开机日志
+summary: 记录开机时刻、首次解锁耗时与启动阶段，并提供可视化 WebUI 看板
+description: README.md
+homepage: https://github.com/beihai000503/better-bootlog
+support: https://github.com/beihai000503/better-bootlog/issues
+tags: [system, tools]
+authors:
+  - name: 钟灵软件设计局
+    url: https://github.com/beihai000503
+
+compatibility:
+  androidMinApi: 33
+  androidMaxApi: 37
+
+release:
+  assetPattern: "better_bootlog-*.zip"
