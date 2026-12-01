@@ -1,0 +1,178 @@
+# 更好的开机日志
+
+> 一个 KernelSU 模块：把「这次开机到底花了多久、卡在哪一步、什么时候解锁的」变成一眼能看懂的看板。
+
+支持 Android 13 – 17（API 33 – 37）。
+
+---
+
+## 想法与目的
+
+Android 自带的「开机时间」只有一个笼统的数字，出了问题也无从下手：是内核慢？SystemServer 慢？还是应用扫描卡住了？解锁又花了多久？这些信息其实散落在 `logcat`、`/proc/uptime` 和系统属性里，但没人帮你整理。
+
+这个模块想做的就一件事：**每次开机自动留档，把过程拆开给你看。**
+
+- 不常驻、不后台耗电，采集完就退出；
+- 不改系统分区，不依赖 metamodule；
+- 数据全部留在本地 `/data/adb/better_bootlog`，可随时导出、清空；
+- 同时提供一个与系统风格一致的 WebUI 看板（MIUI X / HyperOS 默认，可切 Material 3）。
+
+## 功能
+
+- **运行时长实时走秒**：开机时刻、首次解锁时刻、解锁耗时一目了然
+- **启动阶段时间轴**：内核启动 → 预加载 → SystemServer → 包管理扫描 → AMS 就绪 → 点亮屏幕
+- **关键服务状态**：ServiceManager / Zygote / SurfaceFlinger / Netd 等运行状态
+- **启动项（模块）列表**：已安装模块、版本与启用状态
+- **历史开机记录**：延迟柱状图、正常/异常筛选、点开看单次会话详情
+- **异常启动标记**：上次开机没走完流程时自动标红
+- **开机完成通知**：解锁进入桌面后发一条可手动清除的通知（1.0.5 起）
+- **导出**：CSV / JSON 到 `/sdcard/Download/`
+- **界面风格**：小米 MIUI X（默认）/ Material Design 3；外观跟随系统 / 浅色 / 深色
+
+## 安装
+
+1. 从 [Releases](../../releases) 或 [`releases/`](releases/) 目录下载最新 zip；
+2. KernelSU 管理器 → 模块 → 从本地安装 → 选择 zip；
+3. 安装时会打印设备 / 系统 / 内核 / 架构 / Root 环境等检测信息；
+4. 重启设备，之后在模块页点击 **WebUI** 查看看板。
+
+> KernelSU 模块只能在管理器中安装，不支持在 Recovery 里刷入。
+> 压缩包内模块文件需位于根目录，不能多套一层文件夹。
+
+### 自行打包
+
+```bash
+cd better-bootlog
+zip -r ../better_bootlog.zip . -x 'releases/*' -x '.*'
+```
+
+Windows 下可用任意 zip 工具，注意脚本保持 **LF** 换行。
+
+## 数据从哪来
+
+| 数据 | 来源 | 精度 |
+|---|---|---|
+| 开机时刻 | `date +%s` 与 `/proc/uptime` 反推 | 秒级 |
+| 系统运行时长 | `/proc/uptime`（含休眠，不受校时影响） | 秒级 |
+| 首次解锁耗时 | `sys.user.0.ce_available` + 早期快照 | 秒级 |
+| 启动阶段 | `logcat -b events` 中的 `boot_progress_*` | 毫秒级 |
+| 关键服务 | `init.svc.*` 属性 | 实时 |
+
+**关于「解锁时间」**：Android 不暴露「几点开始输入密码」，能拿到的是**首次解锁完成**的时刻。FBE 加密设备上 `/data/adb` 要等解锁后才可访问，所以模块脚本第一次运行时基本就是解锁完成的时刻，用它做估算（看板标注为「早期快照」）。无加密或 Direct Boot 设备会启动监听脚本实时等待（标注为「实时监听」）。
+
+## 目录结构
+
+```
+better-bootlog/
+├── module.prop            模块标识（id / 版本 / 作者）
+├── customize.sh           安装检测 + 权限设置
+├── post-fs-data.sh        早期快照（记录解锁时刻）+ 异常启动标记
+├── service.sh             开机采集入口（转发到 bin/collect.sh）
+├── boot-completed.sh      开机完成通知（系统启动完成、解锁后发送）
+├── uninstall.sh           卸载清理
+├── bin/
+│   ├── lib.sh             公共函数（日志、配置、属性读取）
+│   ├── collect.sh         采集主逻辑
+│   ├── keyguard_watch.sh  首次解锁监听
+│   └── query.sh           WebUI 数据接口
+├── webroot/               WebUI 看板
+│   ├── index.html
+│   ├── app.css
+│   └── app.js
+└── releases/              历史版本 zip 备份
+```
+
+运行时数据目录：
+
+```
+/data/adb/better_bootlog/
+├── history/<会话ID>/      每次开机的 meta / stages / services / modules / unlock
+├── current -> history/…   指向本次会话
+├── config.conf            skin / appearance / keep
+├── run.log                运行日志（超过 256KB 自动轮转）
+└── boot_pending           启动完成标记，用于检测异常启动
+```
+
+## 配置项
+
+| 键 | 默认 | 说明 |
+|---|---|---|
+| `skin` | `miuix` | 界面风格：`miuix` / `md3` |
+| `appearance` | `auto` | 外观：`auto` / `light` / `dark` |
+| `keep` | `60` | 历史保留条数（5–500） |
+
+可在看板「设置」中修改，也可直接编辑 `/data/adb/better_bootlog/config.conf`。
+
+## 异常检测
+
+`post-fs-data.sh` 每次开机写入 `boot_pending`，采集完成后删除。若下次开机时该文件仍然存在，说明上次启动流程没有走完，本次记录会被标记为「上次启动异常」，并在历史列表中用红色标出。
+
+## 关于开机通知（1.0.5 起）
+
+解锁进入桌面后，模块会往通知栏发一条可手动清除的通知，内容为「开机完成 · 解锁耗时 N 秒」。
+
+实现上踩过一个坑，记录在这里：
+
+- KernelSU 以 **root**（`u:r:ksu:s0`）执行 `cmd notification post`，命令返回 0，但通知会被系统**静默丢弃**——`NotificationManagerService.fixNotification` 会把 callingPackage 解析成不存在的包 `root`，抛 `NameNotFoundException`。
+- 解决办法是**降权到 shell（uid 2000 / `com.android.shell`）** 发送，通知才能真正进通知栏且可被用户删除。
+- 受限于 `cmd notification` 的能力，shell 身份无法为通知附加 `PendingIntent`，因此点击通知暂不能直接跳转 WebUI。
+
+## 容错设计
+
+- `service.sh` 只做转发，采集脚本内部每一步独立容错，失败只写日志
+- 日志文件自动轮转，避免长期占用空间
+- 解锁监听最长运行 60 分钟，2 秒轮询一次属性（开销极低），超时自动退出
+- 历史记录按配置条数自动清理
+- 脚本在 `$0` 不含路径时会回退到 `/data/adb/modules/better_bootlog`，避免因调用方式不同而找不到文件
+
+## 排障
+
+WebUI 读不到数据时，页面顶部会出现红色 **读取失败** 卡片，点「运行诊断」会依次输出运行身份、模块目录权限、数据目录、`run.log` 末尾、`query.sh` 直接执行结果。
+
+常见原因：
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| `query.sh: Permission denied` | `bin/*.sh` 没有执行权限 | 重装模块，让 `customize.sh` 重新 `set_perm` |
+| `No such file or directory` | 模块目录不存在或 ID 被改 | 确认 `/data/adb/modules/better_bootlog` 存在 |
+| 诊断能跑通但看板空 | 采集脚本还没执行过 | 重启一次设备 |
+| `run.log` 不存在 | `service.sh` 未执行 | 检查模块是否已启用、是否真正重启过 |
+
+也可以在终端直接验证：
+
+```bash
+su -c 'sh /data/adb/modules/better_bootlog/bin/query.sh | head -20'
+```
+
+## 版本历史
+
+| 版本 | 版本号 | 变更 |
+|---|---|---|
+| 1.0.2 | 2 | 首个可用版本：采集、解锁监听、WebUI 看板、导出 |
+| 1.0.4 | 4 | 新增 `boot-completed.sh` 开机完成通知；采集逻辑与看板细节优化 |
+| 1.0.5 | 6 | 修复 root 发通知被系统丢弃：改为降权 shell(uid 2000) 发送 |
+
+历史版本安装包见 [`releases/`](releases/)：
+
+- `better_bootlog-1.0.2.zip`
+- `better_bootlog-1.0.4.zip`
+- `better_bootlog-1.0.5.zip`
+
+## 开发
+
+- 纯 Shell + 原生 JS，无构建步骤，改完直接重打 zip
+- 脚本按 busybox ash 语法编写，避免 bash 专有语法
+- 新增一类采集数据：`bin/collect.sh` 写入 `$sdir/<新文件>` → `bin/query.sh` 的 `emit_session` 输出 `##<新节名>` → `webroot/app.js` 的 `applySections` 中解析并渲染
+- 新增配置项：在 `bin/query.sh` 的 `setconfig` 白名单中加入键名，并在 `lib.sh` 的 `cfg_get` 默认值中体现
+
+## 卸载
+
+在管理器中卸载即可，历史数据默认保留。需要彻底清除：
+
+```bash
+rm -rf /data/adb/better_bootlog
+```
+
+## 致谢与版权
+
+钟灵软件设计局 · 民国115年 · 李頲（[@TBRHRA300J](https://github.com/TBRHRA300J)）
