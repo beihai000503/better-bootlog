@@ -182,6 +182,12 @@ su -c 'sh /data/adb/modules/better_bootlog/bin/query.sh | head -20'
 rm -rf /data/adb/better_bootlog
 ```
 
+## 技术规范
+
+本模块的官方技术规范详见：
+
+[钟软设发〔115〕3号 · 关于印发《更好的开机日志》模块技术规范的通知（PDF）](docs/钟软设发〔115〕3号-关于印发更好的开机日志模块技术规范的通知.pdf)
+
 ## 致谢与版权
 
 钟灵软件设计局 · 民国115年 · 李頲（[@TBRHRA300J](https://github.com/TBRHRA300J)）
