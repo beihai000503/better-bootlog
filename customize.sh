@@ -4,7 +4,7 @@
 
 ui_print " "
 ui_print "======================================"
-ui_print "   更好的开机日志  v1.0.5"
+ui_print "   更好的开机日志  v1.0.6"
 ui_print "======================================"
 
 API_LV=$(getprop ro.build.version.sdk)

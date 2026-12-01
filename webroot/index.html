@@ -121,7 +121,7 @@
   </main>
 
   <footer class="foot">
-    <span>v1.0.5</span>
+    <span>v1.0.6</span>
     <span class="dot">·</span>
     <span>数据存于 /data/adb/better_bootlog</span>
   </footer>
@@ -141,6 +141,20 @@
     <button class="icon-btn ripple" id="btnCloseSheet" aria-label="关闭">✕</button>
   </div>
   <div class="sheet-body">
+    <div class="field">
+      <div class="row-between">
+        <label for="swNotify">开机完成通知</label>
+        <button class="switch" id="swNotify" role="switch" aria-checked="true" aria-label="开机完成通知"><span class="knob"></span></button>
+      </div>
+      <p class="field-hint">解锁进入桌面后发送一条通知，可在通知栏手动清除</p>
+    </div>
+
+    <div class="field">
+      <label>测试通知</label>
+      <button class="btn btn-tonal ripple" id="btnTestNotify">发送测试通知</button>
+      <p class="field-hint">点通知可尝试直接打开本页面，用于确认通知是否正常</p>
+    </div>
+
     <div class="field">
       <label>界面风格</label>
       <div class="seg" id="segSkin">

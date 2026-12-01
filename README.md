@@ -100,6 +100,7 @@ better-bootlog/
 | `skin` | `miuix` | 界面风格：`miuix` / `md3` |
 | `appearance` | `auto` | 外观：`auto` / `light` / `dark` |
 | `keep` | `60` | 历史保留条数（5–500） |
+| `notify` | `on` | 开机完成通知：`on` / `off` |
 
 可在看板「设置」中修改，也可直接编辑 `/data/adb/better_bootlog/config.conf`。
 
@@ -116,6 +117,13 @@ better-bootlog/
 - KernelSU 以 **root**（`u:r:ksu:s0`）执行 `cmd notification post`，命令返回 0，但通知会被系统**静默丢弃**——`NotificationManagerService.fixNotification` 会把 callingPackage 解析成不存在的包 `root`，抛 `NameNotFoundException`。
 - 解决办法是**降权到 shell（uid 2000 / `com.android.shell`）** 发送，通知才能真正进通知栏且可被用户删除。
 - 受限于 `cmd notification` 的能力，shell 身份无法为通知附加 `PendingIntent`，因此点击通知暂不能直接跳转 WebUI。
+
+1.0.6 起，发送逻辑改为「多种方式依次尝试 + `dumpsys notification` 校验」，并在设置中提供开关与测试按钮：
+
+- 优先尝试 `root + -p com.android.shell + -c 点击意图`（可能同时满足可见与可点击）；
+- 失败则依次回退到 shell 包名、uid 2000、root 直发；
+- 每次发送后校验通知是否真的进入通知栏，结果写入 `run.log`；
+- 设置里的「发送测试通知」可随时验证当前设备上的通知渠道是否正常。
 
 ## 容错设计
 
@@ -151,6 +159,7 @@ su -c 'sh /data/adb/modules/better_bootlog/bin/query.sh | head -20'
 | 1.0.2 | 2 | 首个可用版本：采集、解锁监听、WebUI 看板、导出 |
 | 1.0.4 | 4 | 新增 `boot-completed.sh` 开机完成通知；采集逻辑与看板细节优化 |
 | 1.0.5 | 6 | 修复 root 发通知被系统丢弃：改为降权 shell(uid 2000) 发送 |
+| 1.0.6 | 7 | 通知发送改为多方式重试 + 结果校验；设置中新增「开机通知开关」与「发送测试通知」 |
 
 历史版本安装包见 [`releases/`](releases/)：
 

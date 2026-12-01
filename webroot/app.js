@@ -25,7 +25,7 @@
     modules: [],
     history: [],
     unlock: {},
-    config: { skin: 'miuix', appearance: 'auto', keep: 60 },
+    config: { skin: 'miuix', appearance: 'auto', keep: 60, notify: 'on' },
     upBase: 0,
     epochBase: 0,
     lastUp: 0,
@@ -499,12 +499,19 @@
     });
     var input = $('#keepInput');
     if (document.activeElement !== input) input.value = String(c.keep || 60);
+
+    var sw = $('#swNotify');
+    if (sw) {
+      var on = (c.notify || 'on') !== 'off';
+      sw.classList.toggle('on', on);
+      sw.setAttribute('aria-checked', on ? 'true' : 'false');
+    }
   }
 
   function renderAbout() {
     var m = state.meta;
     var lines = [
-      '版本 1.0.5 · 支持 Android 13-17（API 33-37）',
+      '版本 1.0.6 · 支持 Android 13-17（API 33-37）',
       '运行环境 ' + (m.root_env || '未知') + (m.ksu_version && m.ksu_version !== 'unknown' ? ' ' + m.ksu_version : ''),
       '内核 ' + (m.kernel || '未知'),
       '数据目录 /data/adb/better_bootlog',
@@ -559,7 +566,8 @@
     state.config = {
       skin: cfg.skin === 'md3' ? 'md3' : 'miuix',
       appearance: ['auto', 'light', 'dark'].indexOf(cfg.appearance) >= 0 ? cfg.appearance : 'auto',
-      keep: num(cfg.keep) || 60
+      keep: num(cfg.keep) || 60,
+      notify: cfg.notify === 'off' ? 'off' : 'on'
     };
   }
 
@@ -936,15 +944,17 @@
     lines.push(['demo_session', boot, boot + 14, 'early', '0', 14].join('\t'));
 
     lines.push('##CONFIG');
-    var skin = 'miuix', appr = 'auto', keep = '60';
+    var skin = 'miuix', appr = 'auto', keep = '60', notify = 'on';
     try {
       skin = localStorage.getItem('bbl.skin') || 'miuix';
       appr = localStorage.getItem('bbl.appearance') || 'auto';
       keep = localStorage.getItem('bbl.keep') || '60';
+      notify = localStorage.getItem('bbl.notify') || 'on';
     } catch (e) { /* ignore */ }
     lines.push('skin=' + skin);
     lines.push('appearance=' + appr);
     lines.push('keep=' + keep);
+    lines.push('notify=' + notify);
 
     return lines.join('\n');
   }
@@ -1008,6 +1018,44 @@
         saveConfig('appearance', b.dataset.appearance);
       });
     });
+
+    // 开机通知开关
+    var swNotify = $('#swNotify');
+    if (swNotify) {
+      swNotify.addEventListener('click', function () {
+        var next = (state.config.notify || 'on') === 'off' ? 'on' : 'off';
+        state.config.notify = next;
+        renderSettings();
+        saveConfig('notify', next).then(function () {
+          toast(next === 'on' ? '开机通知已开启' : '开机通知已关闭');
+        });
+      });
+    }
+
+    // 测试通知
+    var btnTest = $('#btnTestNotify');
+    if (btnTest) {
+      btnTest.addEventListener('click', function () {
+        if (state.demo) {
+          toast('演示模式不会真正发送通知');
+          return;
+        }
+        btnTest.disabled = true;
+        sh(queryCmd('testnotify')).then(function (r) {
+          btnTest.disabled = false;
+          var sec = parseSections(r.stdout || '');
+          if (sec.OK && sec.OK.length) {
+            toast('测试通知已发送（' + (sec.OK[0] || '').replace('SENT ', '') + '）');
+          } else {
+            var msg = (sec.ERROR && sec.ERROR[0]) || '发送失败';
+            toast('测试通知失败：' + msg);
+          }
+        }, function () {
+          btnTest.disabled = false;
+          toast('测试通知调用失败');
+        });
+      });
+    }
 
     // 保留条数
     $('#btnSaveKeep').addEventListener('click', function () {
