@@ -30,6 +30,8 @@
 - [不做什么](#不做什么)
 - [排障](#排障)
 - [版本历史](#版本历史)
+- [更新检查](#更新检查)
+- [关于 KernelSU Modules 收录](#关于-kernelsu-modules-收录)
 - [技术规范](#技术规范)
 - [开发](#开发)
 - [卸载](#卸载)
@@ -218,6 +220,8 @@ su -c 'sh /data/adb/modules/better_bootlog/bin/query.sh | head -20'
 
 ## 版本历史
 
+> 完整的更新说明见 [`CHANGELOG.md`](CHANGELOG.md)。
+
 | 版本 | 版本号 | 变更 |
 |---|---|---|
 | 1.0.2 | 2 | 首个可用版本：采集、解锁监听、WebUI 看板、导出 |
@@ -231,6 +235,33 @@ su -c 'sh /data/adb/modules/better_bootlog/bin/query.sh | head -20'
 - `better_bootlog-1.0.4.zip`
 - `better_bootlog-1.0.5.zip`
 - `better_bootlog-1.0.6.zip`（最新）
+
+## 更新检查
+
+`module.prop` 里声明了 `updateJson`：
+
+```
+updateJson=https://raw.githubusercontent.com/beihai000503/better-bootlog/main/update.json
+```
+
+管理器会读它来判断有没有新版本，仓库根目录的 [`update.json`](update.json) 是这份清单，发版时同步改 `version`、`versionCode` 和 `zipUrl` 三处即可。
+
+> 这条自 1.0.7 起生效。1.0.6 及更早的安装包里没有 `updateJson` 这一行，所以那些版本不会提示更新，需要手动换一次。
+
+## 关于 KernelSU Modules 收录
+
+提交到 [KernelSU Modules](https://modules.kernelsu.org/) 之前，有几条硬性要求（[官方说明](https://developers.kernelsu.org/docs/zh-CN/releasing)）：
+
+- **release 必须是 immutable 的**。需要在 Settings → General → Releases 打开 release immutability；该设置不追溯，打开之前发的 release 会被忽略。
+- **资源要在 draft 阶段上传**：先建 draft → 上传 ZIP → 再发布。先发布再补附件不行，那样 release 不满足条件。
+- **`versionCode` 只能升**。一旦某个版本被收录过，删了 release 也不会把那个号还给你。
+- release notes 就是更新日志，上限 64 KiB。
+
+上架之后，`updateJson` 可以直接换成官方托管的地址，不必自己维护文件：
+
+```
+updateJson=https://modules.kernelsu.org/api/v1/modules/better_bootlog/update.json
+```
 
 ## 开发
 
