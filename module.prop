@@ -4,3 +4,4 @@ version=1.0.6
 versionCode=7
 author=钟灵软件设计局
 description=自动记录开机时刻、首次解锁耗时、启动阶段与关键服务状态，并提供可视化看板。支持 Android 13-17 / KernelSU。
+updateJson=https://raw.githubusercontent.com/beihai000503/better-bootlog/main/update.json
