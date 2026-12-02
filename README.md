@@ -4,6 +4,37 @@
 
 支持 Android 13 – 17（API 33 – 37）。
 
+<p>
+  <a href="../../releases"><img alt="release" src="https://img.shields.io/github/v/release/beihai000503/better-bootlog?label=release&color=d1242f"></a>
+  <img alt="Android" src="https://img.shields.io/badge/Android-13%20%E2%80%93%2017-3ddc84?logo=android&logoColor=white">
+  <img alt="KernelSU" src="https://img.shields.io/badge/KernelSU-module-6b9e3f">
+  <a href="LICENSE"><img alt="license" src="https://img.shields.io/github/license/beihai000503/better-bootlog?color=d1242f"></a>
+  <img alt="last commit" src="https://img.shields.io/github/last-commit/beihai000503/better-bootlog?color=8b949e">
+</p>
+
+---
+
+<details open>
+<summary>目录</summary>
+
+- [想法与目的](#想法与目的)
+- [功能](#功能)
+- [安装](#安装)
+- [数据从哪来](#数据从哪来)
+- [目录结构](#目录结构)
+- [配置项](#配置项)
+- [异常检测](#异常检测)
+- [关于开机通知](#关于开机通知10-5-起)
+- [容错设计](#容错设计)
+- [排障](#排障)
+- [版本历史](#版本历史)
+- [技术规范](#技术规范)
+- [开发](#开发)
+- [卸载](#卸载)
+- [许可证](#许可证)
+
+</details>
+
 ---
 
 ## 想法与目的
@@ -166,6 +197,7 @@ su -c 'sh /data/adb/modules/better_bootlog/bin/query.sh | head -20'
 - `better_bootlog-1.0.2.zip`
 - `better_bootlog-1.0.4.zip`
 - `better_bootlog-1.0.5.zip`
+- `better_bootlog-1.0.6.zip`（最新）
 
 ## 开发
 
@@ -188,6 +220,10 @@ rm -rf /data/adb/better_bootlog
 
 [钟软设发〔115〕3号 · 关于印发《更好的开机日志》模块技术规范的通知（PDF）](docs/钟软设发〔115〕3号-关于印发更好的开机日志模块技术规范的通知.pdf)
 
+## 许可证
+
+[MIT](LICENSE) © 钟灵软件设计局
+
 ## 致谢与版权
 
-钟灵软件设计局 · 民国115年 · 李頲（[@TBRHRA300J](https://github.com/TBRHRA300J)）
+钟灵软件设计局 · 民国115年 · 李頲（[@beihai000503](https://github.com/beihai000503)）
