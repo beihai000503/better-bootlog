@@ -62,6 +62,12 @@ Android 自带的「开机时间」只有一个笼统的数字，出了问题也
 - **导出**：CSV / JSON 到 `/sdcard/Download/`
 - **界面风格**：小米 MIUI X（默认）/ Material Design 3；外观跟随系统 / 浅色 / 深色
 
+<p align="center">
+  <img src="docs/webui-screenshot.png" alt="WebUI 看板：运行时长、启动阶段时间轴" width="300">
+  <br>
+  <sub>WebUI 看板 · 演示模式截图，数据为示例</sub>
+</p>
+
 ## 环境要求
 
 动手之前，先确认这几样：
