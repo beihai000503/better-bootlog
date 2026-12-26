@@ -290,4 +290,4 @@ rm -rf /data/adb/better_bootlog
 
 ## 致谢与版权
 
-钟灵软件设计局 · 民国115年 · 李頲（[@beihai000503](https://github.com/beihai000503)）
+钟灵软件设计局 · 民国115年 · [@beihai000503](https://github.com/beihai000503)）
